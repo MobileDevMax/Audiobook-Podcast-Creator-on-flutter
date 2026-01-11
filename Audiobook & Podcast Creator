@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
+
+void main() => runApp(StoryApp());
+
+class StoryApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Audiobook & Podcast Creator',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: StoryListScreen(),
+    );
+  }
+}
+
+class AudioStory {
+  final String title;
+  final String description;
+  final String url; // In a real app, this could be a local file path or URL
+
+  AudioStory({required this.title, required this.description, required this.url});
+}
+
+class StoryListScreen extends StatefulWidget {
+  @override
+  _StoryListScreenState createState() => _StoryListScreenState();
+}
+
+class _StoryListScreenState extends State<StoryListScreen> {
+  List<AudioStory> stories = [
+    AudioStory(
+        title: 'Sample Audiobook 1',
+        description: 'An interesting audiobook.',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'),
+    AudioStory(
+        title: 'Sample Podcast 1',
+        description: 'A fascinating podcast episode.',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'),
+  ];
+
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
+  // Function to play selected audio
+  void _playAudio(String url) async {
+    await _audioPlayer.stop();
+    await _audioPlayer.play(UrlSource(url));
+  }
+
+  // Function to navigate to add new story
+  void _navigateToAddStory() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => AddStoryScreen(onAdd: _addNewStory)),
+    );
+  }
+
+  // Function to add new story
+  void _addNewStory(AudioStory story) {
+    setState(() {
+      stories.add(story);
+    });
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+        appBar: AppBar(
+          title: Text('Audiobooks & Podcasts'),
+        ),
+        body: ListView.builder(
+          itemCount: stories.length,
+          itemBuilder: (context, index) {
+            final story = stories[index];
+            return ListTile(
+              title: Text(story.title),
+              subtitle: Text(story.description),
+              trailing: IconButton(
+                icon: Icon(Icons.play_arrow),
+                onPressed: () => _playAudio(story.url),
+              ),
+            );
+          },
+        ),
+        floatingActionButton: FloatingActionButton(
+          onPressed: _navigateToAddStory,
+          child: Icon(Icons.add),
+        ));
+  }
+}
+
+class AddStoryScreen extends StatefulWidget {
+  final Function(AudioStory) onAdd;
+
+  AddStoryScreen({required this.onAdd});
+
+  @override
+  _AddStoryScreenState createState() => _AddStoryScreenState();
+}
+
+class _AddStoryScreenState extends State<AddStoryScreen> {
+  final _formKey = GlobalKey<FormState>();
+  String _title = '';
+  String _description = '';
+  String _url = '';
+
+  void _submit() {
+    if (_formKey.currentState?.validate() ?? false) {
+      _formKey.currentState?.save();
+      final newStory = AudioStory(
+        title: _title,
+        description: _description,
+        url: _url,
+      );
+      widget.onAdd(newStory);
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+        appBar: AppBar(
+          title: Text('Add New Audio Story'),
+        ),
+        body: Padding(
+            padding: EdgeInsets.all(16.0),
+            child: Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    TextFormField(
+                      decoration: InputDecoration(labelText: 'Title'),
+                      validator: (value) =>
+                          value == null || value.isEmpty ? 'Please enter title' : null,
+                      onSaved: (value) => _title = value ?? '',
+                    ),
+                    TextFormField(
+                      decoration: InputDecoration(labelText: 'Description'),
+                      validator: (value) =>
+                          value == null || value.isEmpty ? 'Please enter description' : null,
+                      onSaved: (value) => _description = value ?? '',
+                    ),
+                    TextFormField(
+                      decoration: InputDecoration(labelText: 'Audio URL or Path'),
+                      validator: (value) =>
+                          value == null || value.isEmpty ? 'Please enter URL or path' : null,
+                      onSaved: (value) => _url = value ?? '',
+                    ),
+                    SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: _submit,
+                      child: Text('Add'),
+                    )
+                  ],
+                ))));
+  }
+}
